@@ -1,0 +1,15 @@
+{
+  "name": "mihon2-server",
+  "version": "1.0.0",
+  "description": "Servidor de manga local para Mihon 2 — ¡Más mihome que nunca! Un solo ejecutable, sin Python, con interfaz web y rutas ilimitadas.",
+  "module": "index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot index.ts",
+    "start": "bun index.ts",
+    "compile:windows": "bun build --compile --target=bun-windows-x64 index.ts --outfile dist/Mihon2Server.exe",
+    "compile:linux": "bun build --compile --target=bun-linux-x64 index.ts --outfile dist/mihon2-server-linux",
+    "compile:macos": "bun build --compile --target=bun-darwin-arm64 index.ts --outfile dist/mihon2-server-macos",
+    "compile:all": "bun run compile:windows && bun run compile:linux && bun run compile:macos"
+  }
+}

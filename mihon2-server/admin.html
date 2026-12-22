@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mihon 2 Server — ¡Más mihome que nunca!</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1d212b; --border:#2a3040;
+    --text:#e8ecf3; --muted:#8b94a7; --accent:#f43f5e; --accent2:#fb7185;
+    --ok:#34d399; --warn:#fbbf24; --err:#f87171; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:60px}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(15,17,21,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  .hbar{display:flex;align-items:center;gap:12px;padding:14px 0;flex-wrap:wrap}
+  .logo{width:38px;height:38px;flex:none}
+  .hbar h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+  .hbar .tag{color:var(--muted);font-size:12.5px;font-style:italic;margin-top:1px}
+  .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:6px 13px;font-size:13px;color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.err{background:var(--err);box-shadow:0 0 8px var(--err)}
+
+  section{margin:30px 0}
+  h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+  h2 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#be123c);color:#fff;font-size:13px;font-weight:700;flex:none}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 15px;font-size:13.5px;font-weight:600;cursor:pointer;transition:.15s;user-select:none}
+  .btn:hover{border-color:#3a4257;background:#232838}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#be123c);border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.12)}
+  .btn.danger{color:var(--err)}
+  .btn.danger:hover{border-color:var(--err)}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .btn.sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+
+  input[type=text],input[type=number]{background:#12151c;border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 13px;font-size:14px;width:100%;outline:none;transition:.15s}
+  input:focus{border-color:var(--accent)}
+  label{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 6px;text-transform:uppercase;letter-spacing:.4px}
+
+  .urlbox{display:flex;align-items:center;gap:10px;background:#12151c;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0}
+  .urlbox .proto{font-size:11px;font-weight:700;color:var(--ok);background:rgba(52,211,153,.12);border-radius:6px;padding:3px 7px;flex:none}
+  .urlbox code{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-top:16px}
+  .step{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .step b{display:flex;align-items:center;gap:8px;font-size:13.5px}
+  .step i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:rgba(244,63,94,.15);color:var(--accent2);font-size:12px;font-weight:800;flex:none}
+  .step p{margin:7px 0 0;font-size:12.8px;color:var(--muted)}
+
+  .route{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin:10px 0;flex-wrap:wrap}
+  .route.off{opacity:.55}
+  .route .ricon{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,rgba(244,63,94,.18),rgba(190,18,60,.12));display:flex;align-items:center;justify-content:center;flex:none;color:var(--accent2)}
+  .route .rmain{flex:1;min-width:180px}
+  .route .rname{font-weight:700;font-size:14.5px}
+  .route .rpath{font-size:12px;color:var(--muted);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(52,211,153,.13);color:var(--ok)}
+  .badge.zero{background:rgba(251,191,36,.13);color:var(--warn)}
+  .badge.err{background:rgba(248,113,113,.13);color:var(--err)}
+  .racts{display:flex;align-items:center;gap:8px}
+
+  .switch{position:relative;display:inline-block;width:42px;height:24px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#2a3040;border-radius:999px;cursor:pointer;transition:.2s}
+  .slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#aab2c5;border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--accent)}
+  .switch input:checked + .slider:before{transform:translateX(18px);background:#fff}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:14px}
+  .manga{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:.18s;text-align:left;padding:0}
+  .manga:hover{transform:translateY(-3px);border-color:#3a4257}
+  .mcover{aspect-ratio:2/3;background:linear-gradient(160deg,#232838,#171a21);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .mcover img{width:100%;height:100%;object-fit:cover;display:block}
+  .mcover .letter{font-size:34px;font-weight:800;color:#3a4257}
+  .mcover .arch{color:#3a4257}
+  .mtitle{padding:9px 11px 2px;font-size:13px;font-weight:600;line-height:1.35;min-height:44px;word-break:break-word}
+  .mmeta{padding:0 11px 10px;font-size:11.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+  .drawer{background:var(--panel);border:1px solid var(--border);border-radius:12px;margin:14px 0;padding:16px}
+  .chapters{max-height:340px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3040 transparent}
+  .chapters::-webkit-scrollbar{width:8px}
+  .chapters::-webkit-scrollbar-thumb{background:#2a3040;border-radius:4px}
+  .chrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;font-size:13.5px}
+  .chrow:hover{background:var(--panel2)}
+  .chrow .num{flex:none;min-width:44px;font-weight:800;color:var(--accent2);font-size:12.5px;text-align:right}
+  .chrow .cname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chrow .cmeta{color:var(--muted);font-size:11.5px;flex:none}
+  .tag-arch{font-size:10px;font-weight:800;background:rgba(251,113,133,.14);color:var(--accent2);padding:2px 7px;border-radius:6px;flex:none}
+
+  .empty{border:2px dashed var(--border);border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--muted)}
+  .empty b{color:var(--text);font-size:15px}
+  .empty .big{font-size:36px;margin-bottom:8px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#1d212b;border:1px solid var(--border);border-left:4px solid var(--ok);border-radius:12px;padding:12px 18px;font-size:14px;box-shadow:0 10px 40px rgba(0,0,0,.5);transition:.25s;z-index:99;max-width:90vw}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.err{border-left-color:var(--err)}
+  .toast.warn{border-left-color:var(--warn)}
+
+  details.help{background:var(--panel);border:1px solid var(--border);border-radius:12px;margin-top:14px}
+  details.help summary{cursor:pointer;padding:13px 16px;font-weight:600;font-size:13.5px;color:var(--accent2);list-style:none}
+  details.help summary::before{content:"▸ "}
+  details.help[open] summary::before{content:"▾ "}
+  details.help .body{padding:0 16px 16px;color:var(--muted);font-size:13px}
+  pre.tree{background:#12151c;border:1px solid var(--border);border-radius:10px;padding:13px;overflow-x:auto;font-size:12.3px;line-height:1.6;color:#c3cad8}
+
+  .kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+  .kv:last-child{border-bottom:0}
+  .kv span{color:var(--muted)}
+  .kv b{font-weight:600;text-align:right}
+
+  .demo-banner{background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.35);color:#fcd34d;border-radius:12px;padding:11px 15px;font-size:13px;margin:16px 0;display:none}
+
+  footer{position:fixed;bottom:0;left:0;right:0;background:rgba(15,17,21,.95);border-top:1px solid var(--border);padding:10px 16px;font-size:12px;color:var(--muted);text-align:center}
+  footer b{color:var(--accent2)}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:640px){ .row2{grid-template-columns:1fr} .chrow .cmeta{display:none} }
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hbar">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f43f5e"/><path d="M32 14 14 28v20h12V36h12v12h12V28L32 14z" fill="#fff"/></svg>
+    <div>
+      <h1>Mihon 2 Server</h1>
+      <div class="tag">¡Más mihome que nunca!</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="statusText">Conectando…</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="demo-banner" id="demoBanner">
+    Estás viendo la <b>demo en vivo</b> del programa. El puerto y las rutas de ejemplo
+    viven en un servidor de prueba; en tu PC tendrás control total.
+  </div>
+
+  <!-- ============================================================ CONECTAR -->
+  <section>
+    <h2><span class="n">1</span> Conecta tu teléfono</h2>
+    <p class="sub">Tu teléfono y este PC deben estar en la misma red (WiFi de casa). En Mihon 2 entra en <b>Ajustes &gt; Avanzado &gt; Servidor local</b> y pega una de estas URLs.</p>
+    <div class="card">
+      <div id="urls">…</div>
+      <div class="steps">
+        <div class="step"><b><i>1</i> Ejecuta este programa</b><p>En tu PC. Déjalo abierto mientras lees: esta ventana ES el servidor.</p></div>
+        <div class="step"><b><i>2</i> Añade tus carpetas</b><p>Añade abajo todas las rutas de manga que quieras. No hay límite.</p></div>
+        <div class="step"><b><i>3</i> Pega la URL en Mihon 2</b><p>Ajustes → Avanzado → «Servidor local». Usa la URL de tu PC (la de arriba).</p></div>
+        <div class="step"><b><i>4</i> ¡A leer!</b><p>Tus series aparecen en la fuente «Servidor Local PC». Descarga y lee igual que siempre.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================== RUTAS -->
+  <section>
+    <h2><span class="n">2</span> Rutas de manga</h2>
+    <p class="sub">Cada ruta es una carpeta de tu PC. Puedes añadir tantas como quieras, activarlas, desactivarlas o eliminarlas.</p>
+
+    <div class="card">
+      <div class="row2">
+        <div>
+          <label for="newName">Nombre (opcional)</label>
+          <input type="text" id="newName" placeholder="Ej: Mi colección">
+        </div>
+        <div>
+          <label for="newPath">Carpeta del PC</label>
+          <input type="text" id="newPath" placeholder="Ej: C:\Users\Juan Pablo\Documents\Manga">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn" id="btnTest">Probar ruta</button>
+        <button class="btn primary" id="btnAdd">＋ Añadir ruta</button>
+      </div>
+      <div id="testResult" style="font-size:12.5px;margin-top:10px;display:none"></div>
+    </div>
+
+    <div id="routes"></div>
+
+    <details class="help">
+      <summary>¿Cómo debe estar organizado mi manga?</summary>
+      <div class="body">
+        <p>El servidor detecta la estructura automáticamente. Estos son los formatos que reconoce:</p>
+        <pre class="tree">📚 Biblioteca (varias series)        📖 Serie única                   🖼️ Capítulos sueltos
+Manga\                                One Piece\                       Vacaciones 2024\
+  One Piece\                            cover.jpg                        001.jpg
+    cover.jpg                           Capítulo 01\                     002.jpg
+    Capítulo 01\                          001.jpg                        003.jpg
+      001.jpg                            Capítulo 02.cbz
+    Volumen 02.cbz
+    Tomo 03\
+      Capítulo 12\
+        001.jpg</pre>
+        <p><b>Capítulos</b>: carpetas con imágenes sueltas (jpg, png, webp, gif, avif) o archivos <b>.cbz / .zip / .epub</b> (se abren página a página, no hace falta descomprimir). <b>Portadas</b>: <code>cover.jpg</code>, <code>cover.png</code>, <code>cover.webp</code>, <code>portada.*</code>, <code>folder.*</code> o <code>poster.*</code> dentro de la carpeta de la serie.</p>
+        <p>💡 Si quieres metadatos bonitos (autor, descripción…), crea un <code>details.json</code> en la carpeta de la serie: <code>{"author": "…", "description": "…", "genre": ["Acción"], "status": "ongoing"}</code></p>
+        <p>⚠️ <b>.cbr / .rar / 7z no se pueden abrir</b> (son formatos cerrados). Renómbralos/convívelos a <b>.cbz</b> o <b>.zip</b>.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ========================================================== BIBLIOTECA -->
+  <section>
+    <h2><span class="n">3</span> Tu biblioteca</h2>
+    <p class="sub">Esto es exactamente lo que verá Mihon 2. Toca una serie para ver sus capítulos.</p>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+      <button class="btn primary" id="btnScan">⟳ Volver a escanear</button>
+      <span class="pill" id="libCount">…</span>
+    </div>
+    <div id="library">…</div>
+    <div id="drawer"></div>
+  </section>
+
+  <!-- ============================================================= AJUSTES -->
+  <section>
+    <h2><span class="n">4</span> Ajustes y estado</h2>
+    <p class="sub">Puerto del servidor, estado y endpoints para depurar.</p>
+    <div class="card">
+      <div id="portBox" class="row2" style="align-items:end">
+        <div>
+          <label for="portInput">Puerto</label>
+          <input type="number" id="portInput" min="1" max="65535">
+        </div>
+        <div>
+          <button class="btn primary" id="btnPort" style="width:100%">Aplicar puerto y reiniciar</button>
+        </div>
+      </div>
+      <div id="portNote" style="font-size:12px;color:var(--muted);margin-top:8px">
+        Al cambiar el puerto, el servidor se reinicia. Recuerda actualizar la URL en Mihon 2.
+      </div>
+      <div style="margin-top:16px">
+        <div class="kv"><span>Versión</span><b id="stVersion">—</b></div>
+        <div class="kv"><span>Tiempo activo</span><b id="stUptime">—</b></div>
+        <div class="kv"><span>Último escaneo</span><b id="stScanned">—</b></div>
+        <div class="kv"><span>Endpoints</span><b style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <a href="/api/status" target="_blank">/api/status</a>
+          <a href="/api/library" target="_blank">/api/library</a>
+          <a href="/api/config" target="_blank">/api/config</a>
+        </b></div>
+      </div>
+    </div>
+    <div id="warnings"></div>
+  </section>
+
+</main>
+
+<footer>Mihon 2 Server · <b>¡Más mihome que nunca!</b> · tu manga, tu PC, tu red</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict'
+
+// ---------------------------------------------------------------------------
+// Base para la demo embebida: cuando la interfaz se sirve a través de un
+// proxy (p. ej. la web de demostración), todas las llamadas llevan ese prefijo.
+// ---------------------------------------------------------------------------
+const BASE = new URLSearchParams(location.search).get('base') || ''
+const api = (p) => BASE + p
+const DEMO = BASE !== ''
+if (DEMO) document.getElementById('demoBanner').style.display = 'block'
+if (DEMO) document.getElementById('portBox').style.opacity = '.45'
+
+// ---------------------------------------------------------------------------
+// Utilidades
+// ---------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id)
+let toastTimer
+function toast(msg, kind) {
+  const el = $('toast')
+  el.textContent = msg
+  el.className = 'toast show' + (kind ? ' ' + kind : '')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { el.className = 'toast' }, 3200)
+}
+async function jfetch(url, opts) {
+  const res = await fetch(api(url), opts)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status))
+  return data
+}
+function fmtUptime(s) {
+  if (s < 60) return s + ' s'
+  if (s < 3600) return Math.floor(s / 60) + ' min'
+  return Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min'
+}
+function fmtDate(ms) {
+  return ms ? new Date(ms).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text) ; toast('Copiado: ' + text) }
+  catch { toast('No se pudo copiar', 'err') }
+}
+
+// ---------------------------------------------------------------------------
+// Estado
+// ---------------------------------------------------------------------------
+let config = null
+let scan = null
+
+// ---------------------------------------------------------------------------
+// Render: conexión
+// ---------------------------------------------------------------------------
+function renderUrls(status) {
+  const urls = [status.localhost, ...status.ips]
+  $('urls').innerHTML = urls.map((u, i) => `
+    <div class="urlbox">
+      <span class="proto">${i === 0 ? 'ESTE PC' : 'TELÉFONO'}</span>
+      <code>${esc(u)}</code>
+      <button class="btn sm" data-copy="${esc(u)}">Copiar</button>
+    </div>`).join('')
+  $('urls').querySelectorAll('[data-copy]').forEach((b) =>
+    b.addEventListener('click', () => copy(b.dataset.copy)))
+}
+
+// ---------------------------------------------------------------------------
+// Render: rutas
+// ---------------------------------------------------------------------------
+function renderRoutes() {
+  const box = $('routes')
+  if (!config.routes.length) {
+    box.innerHTML = `<div class="empty">
+      <div class="big">📂</div>
+      <b>Aún no hay rutas</b><br><br>
+      Añade tu primera carpeta de manga con el formulario de arriba.<br>
+      <span style="font-size:12.5px">Ejemplo: <code>C:\\Users\\Juan Pablo\\Documents\\Manga</code></span>
+    </div>`
+    return
+  }
+  const stats = new Map((scan ? scan.routes : []).map((r) => [r.routeId, r]))
+  box.innerHTML = config.routes.map((r) => {
+    const st = stats.get(r.id)
+    let badge = ''
+    if (st && st.error) badge = `<span class="badge err">error de acceso</span>`
+    else if (st) badge = st.manga.length
+      ? `<span class="badge">${st.manga.length} serie${st.manga.length !== 1 ? 's' : ''}</span>`
+      : `<span class="badge zero">0 series</span>`
+    return `
+    <div class="route ${r.enabled ? '' : 'off'}">
+      <div class="ricon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+      </div>
+      <div class="rmain">
+        <div class="rname">${esc(r.name)} ${badge}</div>
+        <div class="rpath">${esc(r.path)}</div>
+      </div>
+      <div class="racts">
+        <label class="switch" title="${r.enabled ? 'Desactivar' : 'Activar'}">
+          <input type="checkbox" data-toggle="${r.id}" ${r.enabled ? 'checked' : ''}>
+          <span class="slider"></span>
+        </label>
+        <button class="btn sm" data-rename="${r.id}" title="Renombrar">✎</button>
+        <button class="btn sm danger" data-del="${r.id}" title="Eliminar">✕</button>
+      </div>
+    </div>`
+  }).join('')
+
+  box.querySelectorAll('[data-toggle]').forEach((el) => el.addEventListener('change', async () => {
+    const id = el.dataset.toggle
+    const route = config.routes.find((r) => r.id === id)
+    try {
+      await jfetch('/api/routes/' + id, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ enabled: el.checked }),
+      })
+      route.enabled = el.checked
+      refreshScan()
+      toast(route.enabled ? `Ruta «${route.name}» activada` : `Ruta «${route.name}» desactivada`)
+    } catch (e) { toast(e.message, 'err'); el.checked = !el.checked }
+  }))
+
+  box.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', async () => {
+    const route = config.routes.find((r) => r.id === b.dataset.rename)
+    const name = prompt('Nuevo nombre de la ruta:', route.name)
+    if (!name || name.trim() === route.name) return
+    try {
+      await jfetch('/api/routes/' + route.id, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: name.trim() }),
+      })
+      route.name = name.trim()
+      renderRoutes()
+      toast('Ruta renombrada')
+    } catch (e) { toast(e.message, 'err') }
+  }))
+
+  box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+    const route = config.routes.find((r) => r.id === b.dataset.del)
+    if (!confirm(`¿Eliminar la ruta «${route.name}»?\n(${route.path})\n\nNo se borra ningún archivo, solo deja de compartirse.`)) return
+    try {
+      await jfetch('/api/routes/' + route.id, { method: 'DELETE' })
+      config.routes = config.routes.filter((r) => r.id !== route.id)
+      renderRoutes(); refreshScan()
+      toast('Ruta eliminada')
+    } catch (e) { toast(e.message, 'err') }
+  }))
+}
+
+// ---------------------------------------------------------------------------
+// Render: biblioteca
+// ---------------------------------------------------------------------------
+function renderLibrary() {
+  const box = $('library')
+  const manga = scan ? scan.manga : []
+  const chapters = scan ? scan.routes.reduce((n, r) => n + r.manga.reduce((m, x) => m + x.chapterCount, 0), 0) : 0
+  $('libCount').textContent = manga.length
+    ? `${manga.length} series · ${chapters} capítulos`
+    : 'Sin series todavía'
+
+  if (!manga.length) {
+    box.innerHTML = `<div class="empty">
+      <div class="big">🛋️</div>
+      <b>Todavía no encuentro series</b><br><br>
+      Añade una ruta con tus carpetas de manga y pulsa «Volver a escanear».
+    </div>`
+    return
+  }
+
+  box.innerHTML = `<div class="grid">` + manga.map((m) => {
+    const cover = m.coverUrl
+      ? `<img src="${esc(api(m.coverUrl))}" alt="Portada de ${esc(m.title)}" loading="lazy">`
+      : m.url.match(/\.(cbz|zip|epub)(\/|$)/i)
+        ? `<svg class="arch" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg>`
+        : `<span class="letter">${esc(m.title.charAt(0).toUpperCase())}</span>`
+    return `<button class="manga" data-manga="${esc(m.url)}" data-title="${esc(m.title)}">
+      <div class="mcover">${cover}</div>
+      <div class="mtitle">${esc(m.title)}</div>
+      <div class="mmeta">${m.chapterCount} cap.</div>
+    </button>`
+  }).join('') + `</div>`
+
+  box.querySelectorAll('[data-manga]').forEach((b) =>
+    b.addEventListener('click', () => openManga(b.dataset.manga, b.dataset.title)))
+}
+
+async function openManga(url, title) {
+  const drawer = $('drawer')
+  drawer.innerHTML = `<div class="drawer"><b>${esc(title)}</b> — <span class="spin"></span> cargando capítulos…</div>`
+  drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  let d
+  try {
+    d = await jfetch('/api/manga?url=' + encodeURIComponent(url))
+  } catch (e) {
+    drawer.innerHTML = `<div class="drawer" style="color:var(--err)">Error: ${esc(e.message)}</div>`
+    return
+  }
+  const rows = d.chapters.slice().reverse().map((c) => `
+    <div class="chrow">
+      <span class="num">${c.number ? ('#' + c.number) : '—'}</span>
+      <span class="cname">${esc(c.name)}</span>
+      ${c.isArchive ? '<span class="tag-arch">CBZ/ZIP</span>' : ''}
+      <span class="cmeta">${c.pageCount != null ? c.pageCount + ' págs · ' : ''}${fmtDate(c.dateUpload)}</span>
+    </div>`).join('')
+  drawer.innerHTML = `<div class="drawer">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <b style="font-size:15px">${esc(d.title)}</b>
+      <span class="pill" style="font-size:11.5px;padding:4px 10px">${d.chapters.length} capítulos</span>
+      <div style="flex:1"></div>
+      <button class="btn sm danger" id="closeDrawer">Cerrar</button>
+    </div>
+    ${d.author ? `<div class="sub" style="margin:0 0 10px">de ${esc(d.author)}${d.genre ? ' · ' + esc(d.genre) : ''}</div>` : ''}
+    ${d.chapters.length
+      ? `<div class="chapters">${rows}</div>`
+      : '<div class="sub">Esta serie no tiene capítulos reconocibles. Revisa la estructura (carpetas con imágenes o archivos .cbz).</div>'}
+  </div>`
+  $('closeDrawer').addEventListener('click', () => { drawer.innerHTML = '' })
+}
+
+// ---------------------------------------------------------------------------
+// Render: estado / ajustes
+// ---------------------------------------------------------------------------
+function renderStatus(s) {
+  const ok = s.ok
+  $('dot').className = 'dot ' + (ok ? 'on' : 'err')
+  $('statusText').textContent = ok
+    ? `En línea · puerto ${s.port} · ${s.mangaCount} series`
+    : 'Sin conexión'
+  $('stVersion').textContent = s.version + ' — ' + s.tagline
+  $('stUptime').textContent = fmtUptime(s.uptimeSec)
+  $('stScanned').textContent = fmtDate(s.scannedAt) + ' ' + new Date(s.scannedAt).toLocaleTimeString('es')
+  if (!DEMO && !$('portInput').value) $('portInput').value = s.port
+
+  const w = $('warnings')
+  const msgs = [
+    ...(s.warnings || []).map((x) => ['warn', x]),
+    ...(s.routeErrors || []).map((x) => ['err', x.error]),
+  ]
+  w.innerHTML = msgs.length
+    ? `<div class="card" style="border-left:4px solid var(--warn);margin-top:14px">` +
+      msgs.map(([k, m]) => `<div style="font-size:13px;color:${k === 'err' ? 'var(--err)' : 'var(--warn)'};padding:3px 0">⚠ ${esc(m)}</div>`).join('') +
+      `</div>`
+    : ''
+}
+
+// ---------------------------------------------------------------------------
+// Acciones
+// ---------------------------------------------------------------------------
+async function loadAll() {
+  try {
+    const [s, c, sc] = await Promise.all([
+      jfetch('/api/status'),
+      jfetch('/api/config'),
+      jfetch('/api/scan'),
+    ])
+    config = c
+    scan = sc
+    renderUrls(s)
+    renderRoutes()
+    renderLibrary()
+    renderStatus(s)
+  } catch (e) {
+    $('dot').className = 'dot err'
+    $('statusText').textContent = 'Error de conexión'
+    toast('No pude hablar con el servidor: ' + e.message, 'err')
+  }
+}
+
+async function refreshScan() {
+  try {
+    scan = await jfetch('/api/scan?refresh=1')
+    const s = await jfetch('/api/status')
+    renderRoutes(); renderLibrary(); renderStatus(s)
+  } catch (e) { toast(e.message, 'err') }
+}
+
+$('btnTest').addEventListener('click', async () => {
+  const box = $('testResult')
+  const p = $('newPath').value.trim()
+  box.style.display = 'block'
+  if (!p) { box.innerHTML = '<span style="color:var(--warn)">Escribe una ruta primero.</span>'; return }
+  box.innerHTML = '<span class="spin"></span> comprobando…'
+  try {
+    const res = await jfetch('/api/routes/test', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: p }),
+    })
+    box.innerHTML = `<span style="color:var(--ok)">✓ La carpeta existe y se puede leer (${res.folders} subcarpetas, ${res.files} archivos).</span>`
+  } catch (e) {
+    box.innerHTML = `<span style="color:var(--err)">✕ ${esc(e.message)}</span>`
+  }
+})
+
+$('btnAdd').addEventListener('click', async () => {
+  const name = $('newName').value.trim()
+  const p = $('newPath').value.trim()
+  if (!p) { toast('Escribe la carpeta que quieres compartir', 'warn'); return }
+  const btn = $('btnAdd')
+  btn.disabled = true
+  try {
+    const res = await jfetch('/api/routes', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name, path: p }),
+    })
+    config.routes.push(res.route)
+    $('newName').value = ''; $('newPath').value = ''
+    $('testResult').style.display = 'none'
+    renderRoutes()
+    await refreshScan()
+    toast(`Ruta «${res.route.name}» añadida`)
+  } catch (e) { toast(e.message, 'err') }
+  btn.disabled = false
+})
+
+$('btnScan').addEventListener('click', async () => {
+  const btn = $('btnScan')
+  btn.disabled = true
+  btn.innerHTML = '<span class="spin"></span> Escaneando…'
+  await refreshScan()
+  btn.disabled = false
+  btn.innerHTML = '⟳ Volver a escanear'
+  toast('Biblioteca actualizada')
+})
+
+$('btnPort').addEventListener('click', async () => {
+  if (DEMO) { toast('En la demo el puerto está fijado ( vive en el servidor de pruebas )', 'warn'); return }
+  const port = Number($('portInput').value)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) { toast('Puerto inválido', 'err'); return }
+  if (!confirm(`¿Cambiar el servidor al puerto ${port}?\nRecuerda actualizar la URL en Mihon 2.`)) return
+  try {
+    const res = await jfetch('/api/config', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ port }),
+    })
+    if (res.restarted) {
+      toast(`Reiniciando en el puerto ${port}…`)
+      setTimeout(() => { location.href = `http://localhost:${port}/` }, 1200)
+    } else toast('Puerto guardado')
+  } catch (e) { toast(e.message, 'err') }
+})
+
+// ---------------------------------------------------------------------------
+// Sondeo periódico del estado
+// ---------------------------------------------------------------------------
+async function pollStatus() {
+  try {
+    const s = await jfetch('/api/status')
+    renderStatus(s)
+  } catch { /* silencio */ }
+}
+
+loadAll()
+setInterval(pollStatus, 6000)
+</script>
+</body>
+</html>
